@@ -2,7 +2,11 @@
 
 ## [Unreleased]
 
-## [0.0.9] - 2026-12-03
+## [0.0.10] - 2026-12-03
+
+- Dependencies refreshed (`npm audit fix`, lock file only): two advisories published on 2026-12-03 in development-only packages (`cross-spawn`, `ws`) failed the audit gate of the release. (`v0.0.9` was tagged first and stopped at that gate; nothing was published under it: its changes are released here.)
+
+## [0.0.9] - 2026-12-03 (not published)
 
 - The console shows the access gate's own "Sign out" link when the operator signed in through the gate (`via` is `access`), with `returnTo` set to the console's page (`/admin/`), so signing back in does not land on the sign-out address and out again.
 
