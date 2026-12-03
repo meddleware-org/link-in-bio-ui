@@ -267,6 +267,7 @@ describe('the console', () => {
     }
   })
 
+  // The console's own sign-out is a button, because it sends a request first and only then moves the browser.
   // Signed in through the provider, the operator signs out through the console and the browser follows the provider's logout address; a refusal says so.
   it('signs out through the console and follows the provider’s logout address, and says so when that fails', async () => {
     const s = new FakeService()
@@ -291,6 +292,7 @@ describe('the console', () => {
     expect(goTo).not.toHaveBeenCalled()
   })
 
+  // The access gate's sign-out is a link, because it moves the browser to Cloudflare Access and back.
   // Behind the access gate the sign-out is the gate's own link, which returns to this site's start page (so signing back in does not sign out again); an older service that does not say how the operator signed in shows none.
   it('offers the access gate\u2019s own sign-out link behind the gate, returning to the start page', async () => {
     const s = new FakeService()
