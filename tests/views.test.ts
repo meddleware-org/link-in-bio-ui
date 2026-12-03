@@ -291,17 +291,22 @@ describe('the console', () => {
     expect(goTo).not.toHaveBeenCalled()
   })
 
-  // Behind the access gate (or an older service) there is no sign-out button: the gate signs out by itself.
-  it('shows no sign-out button behind the access gate', async () => {
-    for (const via of ['access', null] as const) {
-      const s = new FakeService()
-      s.via = via
-      open('/admin/', s)
-      await settle()
-      expect(w!.text()).toContain('Signed in as')
-      expect(w!.findAll('button').some((b) => b.text() === 'Sign out')).toBe(false)
-      w!.unmount()
-    }
+  // Behind the access gate the sign-out is the gate's own link, which returns to this site's start page (so signing back in does not sign out again); an older service that does not say how the operator signed in shows none.
+  it('offers the access gate\u2019s own sign-out link behind the gate, returning to the start page', async () => {
+    const s = new FakeService()
+    s.via = 'access'
+    open('/admin/', s)
+    await settle()
+    expect(w!.findAll('button').some((b) => b.text() === 'Sign out')).toBe(false)
+    const link = w!.findAll('a').find((a) => a.text() === 'Sign out')
+    expect(decodeURIComponent(link!.attributes('href') ?? '')).toBe(`/cdn-cgi/access/logout?returnTo=${window.location.origin}/admin/`)
+    w!.unmount()
+    const old = new FakeService()
+    old.via = null
+    open('/admin/', old)
+    await settle()
+    expect(w!.text()).toContain('Signed in as')
+    expect(w!.text()).not.toContain('Sign out')
   })
 
   // A 503 passes on the service’s words and offers a reload; an HTML error page from the edge is an error, not a sign-in.

@@ -95,6 +95,9 @@ onMounted(async () => {
   }
 })
 
+/** The access gate's sign-out address, returning to the console's own page (`/admin/`; the root is the account app's page) once the gate has ended its session (`returnTo` must be a domain of the same Access account, which this host is). */
+const accessSignOut = `/cdn-cgi/access/logout?returnTo=${encodeURIComponent(`${window.location.origin}/admin/`)}`
+
 /** End the session through the console (the request header is added to every write), then follow the provider's logout address; only an https address or a same-site path is followed. */
 async function signOut(): Promise<void> {
   signOutProblem.value = ''
@@ -147,6 +150,8 @@ function reload(): void {
         Signed in as <strong>{{ operator?.name || operator?.subject }}</strong>
         <!-- Signed in through the platform's identity provider: signing out ends this session and the provider's, through the console. The access gate has its own sign-out. -->
         <template v-if="operator?.via === 'oidc'"> · <button type="button" class="sign-out" @click="signOut">Sign out</button></template>
+        <!-- Signed in through the access gate: its own sign-out, which returns to this site's start page (so signing back in does not land on the sign-out address and out again). -->
+        <template v-else-if="operator?.via === 'access'"> · <a :href="accessSignOut">Sign out</a></template>
       </p>
       <!-- A failed sign-out, in words. -->
       <UiNotice v-if="signOutProblem" type="error" :message="signOutProblem" />
