@@ -6,9 +6,9 @@
 
 - **Who runs the service, in the footer (workspace docs/legal L-CO-1, L-CO-2).** The app reads `operator` from `GET /api/v1/instance`
   (link-in-bio-service 0.0.17: the site template's `footer.operator`) and passes its disclosure sentence to the shell's footer
-  (`AppToolShell` `disclosure`, `@meddleware/ui` 0.1.48); the footer note adds the operator's abuse address beside the report form. Until the
+  (`AppToolShell` `disclosure`, `@meddleware/ui` 0.1.49); the footer note adds the operator's abuse address beside the report form. Until the
   instance names an operator, and on a deployment that names none, the footer shows no disclosure, never another operator's.
-- `@meddleware/ui` ^0.1.48 and `@meddleware/design-tokens` ^0.1.15.
+- `@meddleware/ui` ^0.1.49 and `@meddleware/design-tokens` ^0.1.16.
 
 ## [0.0.11] - 2026-12-03
 
