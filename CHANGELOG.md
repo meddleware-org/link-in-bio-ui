@@ -2,6 +2,14 @@
 
 ## [Unreleased]
 
+## [0.0.12] - 2026-12-05
+
+- **Who runs the service, in the footer (workspace docs/legal L-CO-1, L-CO-2).** The app reads `operator` from `GET /api/v1/instance`
+  (link-in-bio-service 0.0.17: the site template's `footer.operator`) and passes its disclosure sentence to the shell's footer
+  (`AppToolShell` `disclosure`, `@meddleware/ui` 0.1.48); the footer note adds the operator's abuse address beside the report form. Until the
+  instance names an operator, and on a deployment that names none, the footer shows no disclosure, never another operator's.
+- `@meddleware/ui` ^0.1.48 and `@meddleware/design-tokens` ^0.1.15.
+
 ## [0.0.11] - 2026-12-03
 
 - The refreshed lock file is written with npm 11.20 (the repositories' lock-file version): the one written with an older npm lacked optional platform entries and `npm ci` refused it in CI. No other change. (`v0.0.10` stopped at that step; nothing was published under it.)

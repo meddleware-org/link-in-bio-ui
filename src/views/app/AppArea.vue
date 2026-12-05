@@ -14,7 +14,7 @@ import { describeError } from '../../api/errors.js'
 // The HTTP layer.
 import type { Http } from '../../api/http.js'
 // An account as the service reports it.
-import type { Account } from '../../api/types.js'
+import type { Account, Operator } from '../../api/types.js'
 // The one-time recovery codes.
 import RecoveryCodes from '../../components/RecoveryCodes.vue'
 // The app context every view below reads.
@@ -29,7 +29,7 @@ import SignUpView from './SignUpView.vue'
 // The HTTP layer and the router.
 const props = defineProps<{ http: Http; router: Router }>()
 // Tell the shell the product name once the instance answers.
-const emit = defineEmits<{ product: [name: string] }>()
+const emit = defineEmits<{ product: [name: string]; operator: [operator: Operator | null] }>()
 
 // The signed-in views load when first opened.
 const PageView = defineAsyncComponent(() => import('./PageView.vue'))
@@ -79,6 +79,8 @@ onMounted(async () => {
     const instance = await app.api.instance()
     app.instance.value = instance
     emit('product', instance.product)
+    // Tell the shell who runs the service, for the footer's disclosure and abuse address.
+    emit('operator', instance.operator ?? null)
     // Put the wallet on the instance's network and full node, before anything signs.
     applyInstanceNetwork(instance)
     // Who is signed in (null when nobody is).

@@ -37,6 +37,30 @@ export interface Instance {
   suiNetwork: string
   /** The Sui full node the wallet uses for `suiNetwork` (the service's SUI_RPC_URL; the public one by default; null for localnet). */
   suiRpcUrl?: string | null
+  /** Who runs the service (the site template's `footer.operator`); null when the operator has not said. */
+  operator?: Operator | null
+}
+
+/** The operator of the service, as `/api/v1/instance` names it (workspace docs/legal L-CO-1, L-CO-2). */
+export interface Operator {
+  /** The registered (or legal) name. */
+  name: string
+  /** The name it trades under, when different. */
+  tradingName?: string | null
+  /** Where it is registered. */
+  registeredIn?: string | null
+  /** The registered number. */
+  number?: string | null
+  /** The registered office or geographic address. */
+  office: string
+  /** The contact email address. */
+  contact: string
+  /** The address for reports of abuse. */
+  abuse?: string | null
+  /** The VAT number, once registered. */
+  vatNumber?: string | null
+  /** The disclosure sentence the service builds from the above. */
+  disclosure: string
 }
 
 /** `GET /api/v1/limits`: every bound the page parser enforces. */

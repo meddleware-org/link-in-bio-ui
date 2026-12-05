@@ -185,6 +185,8 @@ export class FakeService {
   refundAsks: Body[] = []
   /** The network the instance's wallet is on (GET /api/v1/instance). */
   suiNetwork = 'testnet'
+  /** Who runs the instance (GET /api/v1/instance `operator`); null when the template names nobody. */
+  operator: Body | null = null
   // The wallet address the person gave for Open Payments.
   walletAddress: unknown = null
   /** Where the Open Payments wallet sends the browser to approve the payment. */
@@ -296,6 +298,7 @@ export class FakeService {
         product: 'Example Links', version: '0.0.1', appHost: 'app.example.link', pagesDomain: 'example.link', signup: this.signup, thirdPartyPages: true,
         termsVersion: '2026-11', minimumAge: 18, pricePence: 300, currency: 'GBP', billingProviders: ['manual', 'chain-payments'], customDomains: true,
         federation: true, authenticators: ['passkey', 'sui-wallet', 'recovery-code'], suiNetwork: this.suiNetwork, suiRpcUrl: this.suiNetwork === 'mainnet' ? 'https://fullnode.mainnet.sui.io:443' : 'https://fullnode.testnet.sui.io:443',
+        operator: this.operator,
       })
     }
     if (path === '/api/v1/signup/start' && method === 'POST') {

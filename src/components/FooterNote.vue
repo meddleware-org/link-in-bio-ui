@@ -1,8 +1,13 @@
 <script setup lang="ts">
 // The footer note on every account-facing view: who the service is for, the acceptable-use rules in one sentence, and the links a
-// visitor needs (terms and privacy when the deployment gives them; the report form always).
+// visitor needs (terms and privacy when the deployment gives them; the report form always), and the operator's abuse address when it has one.
 // The deployment's links, each null when unset.
 import { PRIVACY_URL, TERMS_URL } from '../config.js'
+
+defineProps<{
+  /** The operator's address for reports of abuse (from the instance), shown as text beside the report form; null for none. */
+  abuse?: string | null
+}>()
 </script>
 
 <template>
@@ -20,6 +25,8 @@ import { PRIVACY_URL, TERMS_URL } from '../config.js'
         <li v-if="PRIVACY_URL"><a :href="PRIVACY_URL">Privacy</a></li>
         <!-- The report form, always. -->
         <li><a href="/report">Report a page</a></li>
+        <!-- The abuse address, when the operator gives one (text: the URL-binding rule allows only checked https links). -->
+        <li v-if="abuse">Abuse reports: {{ abuse }}</li>
       </ul>
     </nav>
   </div>

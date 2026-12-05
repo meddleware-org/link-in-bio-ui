@@ -17,11 +17,13 @@ import AupSummary from '../components/AupSummary.vue'
 import { REPORT_REASONS } from '../lib/reasons.js'
 // The app's own router, for the query.
 import type { Router } from '../route.js'
+// Who runs the service, as the instance names it.
+import type { Operator } from '../api/types.js'
 
 // The HTTP layer and the router.
 const props = defineProps<{ http: Http; router: Router }>()
 // Tell the shell the product name once the instance answers.
-const emit = defineEmits<{ product: [name: string] }>()
+const emit = defineEmits<{ product: [name: string]; operator: [operator: Operator | null] }>()
 // The typed API.
 const api = appApi(props.http)
 
@@ -50,6 +52,8 @@ onMounted(async () => {
     const i = await api.instance()
     // Tell the shell the product's name.
     emit('product', i.product)
+    // Tell the shell who runs the service, for the footer's disclosure and abuse address.
+    emit('operator', i.operator ?? null)
     pagesDomain.value = i.pagesDomain
   } catch {
     /* the form works without it */

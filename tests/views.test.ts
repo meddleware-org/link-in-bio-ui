@@ -229,6 +229,19 @@ describe('the report form', () => {
     expect(w!.text()).toContain('Thank you: your report was sent')
     writesCarryTheHeader(s)
   })
+
+  // The instance's operator reaches the shell (for the footer's disclosure and abuse address); none is reported as null.
+  it('tells the shell who runs the service, or that nobody is named', async () => {
+    const s = new FakeService()
+    s.operator = { name: 'Example Ltd', office: '1 High Street, Leeds LS1 1AA', contact: 'hello@example.org', abuse: 'abuse@example.org', disclosure: 'Example Ltd. Address: 1 High Street, Leeds LS1 1AA.' }
+    open('/report', s)
+    await settle()
+    expect(w!.emitted('operator')?.at(-1)).toEqual([s.operator])
+    w!.unmount()
+    open('/report')
+    await settle()
+    expect(w!.emitted('operator')?.at(-1)).toEqual([null])
+  })
 })
 
 // The operator console's gate and its reports queue.

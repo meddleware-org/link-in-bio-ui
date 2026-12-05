@@ -10,6 +10,8 @@ import { UiLiveStatus } from '@meddleware/ui'
 import { createHttp } from './api/http.js'
 // The router and the area by path, and the loopback check.
 import { areaFor, createRouter, isLoopback, type Area } from './route.js'
+// Who runs the service, as the instance names it.
+import type { Operator } from './api/types.js'
 
 // Everything is optional: a test or a host may inject `fetch`, a starting place and a host name.
 const props = defineProps<{
@@ -25,6 +27,8 @@ const props = defineProps<{
 const emit = defineEmits<{
   /** The product name this deployment uses (from the instance), for the shell's title. */
   product: [name: string]
+  /** Who runs the service (from the instance), for the shell's footer: the trading disclosure and the abuse address. */
+  operator: [operator: Operator | null]
   /** The area shown, so the shell can show the footer note on the account-facing areas. */
   area: [area: Area]
 }>()
@@ -83,9 +87,9 @@ watch(area, (a) => a && emit('area', a), { immediate: true })
     <!-- Shown while a loopback host is being asked which API it serves. -->
     <UiLiveStatus v-if="area === null" label="Loading" message="Loading…" />
     <!-- The app: sign-up, sign-in, the page editor, billing and the account. -->
-    <AppArea v-else-if="area === 'app'" :http="http" :router="router" @product="emit('product', $event)" />
+    <AppArea v-else-if="area === 'app'" :http="http" :router="router" @product="emit('product', $event)" @operator="emit('operator', $event)" />
     <!-- The report form, which needs no account. -->
-    <ReportView v-else-if="area === 'report'" :http="http" :router="router" @product="emit('product', $event)" />
+    <ReportView v-else-if="area === 'report'" :http="http" :router="router" @product="emit('product', $event)" @operator="emit('operator', $event)" />
     <!-- The operator console. -->
     <ConsoleArea v-else-if="area === 'console'" :http="http" />
     <!-- The local editor. -->
