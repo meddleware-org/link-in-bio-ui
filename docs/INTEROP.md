@@ -16,6 +16,7 @@ This page lists what the project speaks today, what is planned, what was conside
 - WCAG 2.2 level AA with AAA contrast (W3C), tested on every change
 - No cookie and no browser storage before an action, tested on every change
 - RFC 3339 timestamps
+- /.well-known/security.txt (RFC 9116), answered by the ingress for every public host (D157)
 - Wallet Standard (connects any compatible wallet, through @meddleware/wallet-adapter)
 - Web Authentication passkeys (W3C), in the service
 
