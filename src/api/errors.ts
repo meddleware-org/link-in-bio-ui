@@ -19,7 +19,7 @@ export class ApiError extends Error {
   /** For a 401 from a service that signs operators in itself: the same-site `/auth/` path where a sign-in starts, else null. */
   readonly signIn: string | null
 
-  // Build the error; `issues` is empty unless the service refused a page document.
+  /** Build the error; `issues` is empty unless the service refused a page document. */
   constructor(status: number, code: string | null, message: string, issues: Issue[] = [], signIn: string | null = null) {
     // The message is the service's own plain words (or empty); `describeError` decides what a person reads.
     super(message)

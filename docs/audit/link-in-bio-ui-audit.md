@@ -19,7 +19,7 @@
   forms, and renders other people's text. It decides nothing (every rule, price, permission and payment outcome is the service's or
   the chain's) and holds no credential, so a defect can mislead a person or misroute a navigation, not take money or an account.
   Realised ceiling at this pass: **Low** (no Medium finding).
-**Status:** Part B documentation pass 2026-11-26 (F28 RESOLVED, unreleased); first-pass baseline
+**Status:** Part B documentation pass 2026-11-26 (F28 RESOLVED); first-pass baseline; F10 to F13 re-verified RESOLVED 2026-12-06 (0.0.12); F14 open (FU-0148)
 
 **Build tool:** vite 8.3.8, `@vitejs/plugin-vue` 6.0.11, vue 3.5.45 (`meddlewareApp` from `@meddleware/frontend-config` 0.0.11)
 **Hosting:** container image on static-server 0.1.12 (`CONTENT_SECURITY_POLICY` from the Dockerfile `ARG CSP`); `vite preview`
@@ -77,16 +77,19 @@ builds no transaction. The console relies on Cloudflare Access and has no sign-i
 - F8 — a real-browser test records every request the local editor makes.
 - F9 — stale comments about sibling `file:` links.
 
-**Deferred (5):**
+**Deferred at the first pass, resolved since (4, re-verified 2026-12-06 at 0.0.12):**
 
-- F10 — the checkout's network binding: build-time CSP origin vs run-time instance network vs the quote's network (FU-0144).
-- F11 — minimatch GHSA-g3hv-75wg-m249, dev-only; the override is verified, but the lockfile change was refused here (FU-0145).
-- F12 — the UI Deployment has no liveness probe (FU-0146).
-- F13 — Dependabot #3, #4 and #6 wait for frontend-config's peer ranges (FU-0147).
-- F14 — the manual accessibility review (screen reader, 44 px targets) is not recorded (FU-0148).
+- F10 — the checkout's network binding: the kit takes a `network` prop and blocks Pay on a mismatch; the CSP's full-node origin is set at run time (FU-0144, closed).
+- F11 — minimatch GHSA-g3hv-75wg-m249, dev-only: scoped overrides, lockfile minimatch 11.0.10, `npm audit` clean (FU-0145, closed).
+- F12 — the UI Deployment's liveness probe is in the overlay (FU-0146, closed).
+- F13 — frontend-config's peers were widened and the three Dependabot updates taken (FU-0147, closed).
 
-**Dispositions (27 findings):** RESOLVED 9 · DEFERRED 5 · ADJUDICATED 4 · Positive 9.
-**Counts by severity:** Low 12 · Info 6 · Positive 9.
+**Deferred (1):**
+
+- F14 — the manual accessibility review (screen reader, 44 px targets) is not recorded (FU-0148); needs a person.
+
+**Dispositions (28 findings):** RESOLVED 14 (F1–F13, F28) · DEFERRED 1 (F14) · ADJUDICATED 4 · Positive 9.
+**Counts by severity:** Low 12 · Info 6 · Positive 9 (F1–F27 as first measured; F28 Low, RESOLVED).
 
 ## Threat model / trust boundaries
 
@@ -291,7 +294,7 @@ are deduplicated. The step is named "Install the browsers (Chromium, Firefox, We
 
 ### F10 — The checkout's network is bound in three places that nothing compares
 
-**Severity:** Low   **Disposition:** DEFERRED (FU-0144)
+**Severity:** Low   **Disposition:** RESOLVED (2026-12-06 re-verification; FU-0144)
 **Where:** `src/views/app/AppArea.vue` (`useNetwork().setNetwork(instance.suiNetwork)`); the Dockerfile's `SUI_RPC_ORIGIN` (a build
 argument in `connect-src`); the quote's `method.network` (Chain Payments session); `ChainCheckout` (no network prop).
 **Issue:** SC §A *Network / chain binding* asks that one network value select the ids, the RPC client and the wallet chain, with no
@@ -309,17 +312,23 @@ Each pair can disagree. The kit's audit F3 left the binding to this host, and th
 
 But the buyer sees a network error rather than "this checkout is for Sui testnet, the app is on mainnet". The image must also be
 rebuilt whenever the instance changes network.
-**Remediation / evidence:** Tracked in FU-0144:
+**Remediation / evidence:** Built as FU-0144 (closed, D130) and re-verified 2026-12-06 at link-in-bio-ui 0.0.12:
 
-- `ChainCheckout` takes an optional `network` and blocks **Pay** with a sentence when the quote's network differs (the kit audit's
-  suggestion); this app passes `instance.suiNetwork`;
-- the deployment sets `CONTENT_SECURITY_POLICY` from the same value the instance uses (static-server reads it at run time), or the
-  S7 go-live checklist rebuilds the image with the mainnet origin in the same change as `SUI_NETWORK`;
-- a browser test with a testnet quote on a mainnet instance shows the sentence and never calls the wallet.
+- `ChainCheckout` takes a `network` prop and blocks **Pay** with a sentence when the quote's network differs
+  (`repos/chain-payments-kit/src/ChainCheckout.vue:97-101` `wrongNetwork`; `:196` `pay` returns early; `:366-371` the warning and the
+  disabled button); this app passes `:network="instance?.suiNetwork"` (`src/components/CheckoutPanel.vue:168`). Kit test
+  `tests/checkout.test.ts:178-180`;
+- the full node the CSP allows is set at run time: the overlay gives the container `CSP_CONNECT_SRC_EXTRA` from the ConfigMap key
+  `SUI_RPC_URL` (`post-bootstrap/link-in-bio/hosted/ui-deployment.yaml:45-53`, static-server 0.1.13 or later; the Dockerfile on `main`
+  uses 0.1.14), the same value the service reports as `suiRpcUrl` to the wallet adapter (`tests/network.test.ts`); the image no longer
+  has to be rebuilt per network. (The live check recorded in FU-0144, `GET /api/v1/instance` against the served CSP, was not repeated
+  here: it needs the node or the network.)
+- the browser test with a testnet quote on a mainnet instance shows the sentence, never offers the wallet and has no console problem
+  (`e2e/app.spec.ts:187-200`).
 
 ### F11 — minimatch ReDoS (GHSA-g3hv-75wg-m249) in dev tooling
 
-**Severity:** Low   **Disposition:** DEFERRED (FU-0145)
+**Severity:** Low   **Disposition:** RESOLVED (2026-12-06 re-verification; FU-0145)
 **Where:** `@vue/test-utils` 2.6.0 → `js-beautify` 2.0.3 → `editorconfig` 3.0.2 and `glob` 13.0.7 → `minimatch` 10.2.6
 (`>=7 <11.0.1` is affected); Dependabot alert 2.
 **Issue:** A high advisory in a test-only transitive. It formats `wrapper.html()` in component tests and matches the repository's own
@@ -331,24 +340,30 @@ the top-level `minimatch` 11.0.9. Checked in a scratch copy:
 - the lockfile change is only the removal of the two nested 10.2.6 entries;
 - `js-beautify` 2.0.3 reads `.editorconfig` and formats HTML with minimatch 11.0.9.
 
-Changing `package.json` and `package-lock.json` was outside this pass's brief, and the classifier refused it. The exact steps are in
-FU-0145.
+Changing `package.json` and `package-lock.json` was outside the first pass's brief, and the classifier refused it (FU-0145).
+
+**Resolved (FU-0145, link-in-bio-ui 07f4a5f, deployed in 0.0.3; re-verified 2026-12-06 at 0.0.12):** the override that went in is
+`"js-beautify": { "editorconfig": "^4.0.1", "glob": "^14.0.6" }` (`package.json:91-94`), not the minimatch pin proposed above. The
+lockfile holds one `minimatch` 11.0.10 (`package-lock.json` `node_modules/minimatch`; `npm ls minimatch` shows `editorconfig`, `glob`
+and the lint tools deduped to it; the only other copy is 3.1.5 under `doiuse`, outside the affected range 7 to 11.0.0). `npm audit`:
+found 0 vulnerabilities. `.github/audit-allowlist.json` is now empty (`[]`).
 
 ### F12 — The UI Deployment has a readiness probe but no liveness probe
 
-**Severity:** Low   **Disposition:** DEFERRED (FU-0146)
+**Severity:** Low   **Disposition:** RESOLVED (2026-12-06 re-verification; FU-0146)
 **Where:** `post-bootstrap/link-in-bio/hosted/ui-deployment.yaml` (workspace).
 **Issue:** IMG §A *Health & resources*: liveness and readiness probes exist. Only `readinessProbe` (`GET /`) is set. access-gate-ui,
 landing-site and dev-site also set `livenessProbe` (`GET /`, `initialDelaySeconds: 5`, `periodSeconds: 20`).
 **Impact:** A wedged static-server would stay out of the Service but would never be restarted.
-**Remediation / evidence:** Add the probe in the workspace overlay and deploy it with `kubectl diff`/`apply`. That is a deployment
-step, and another workstream is editing the same feature directory at the same time, so it is FU-0146 rather than an edit here.
+**Remediation / evidence:** The `ui` container now has `livenessProbe` (`httpGet` `/` on port `http`, `initialDelaySeconds: 5`,
+`periodSeconds: 20`, `failureThreshold: 3`; `post-bootstrap/link-in-bio/hosted/ui-deployment.yaml:61-67`), live since the 0.0.2 deploy
+(FU-0146, closed). The manifest was read here; the live Deployment was not queried in this re-verification.
 Everything else in the pod security context holds: `runAsNonRoot`, uid/gid 65534, `RuntimeDefault` seccomp, read-only root, no
 privilege escalation, `ALL` capabilities dropped, `automountServiceAccountToken: false`, and requests and limits set.
 
 ### F13 — Three Dependabot updates wait for frontend-config's peer ranges
 
-**Severity:** Info   **Disposition:** DEFERRED (FU-0147)
+**Severity:** Info   **Disposition:** RESOLVED (2026-12-06 re-verification; FU-0147)
 **Where:** PRs #3 (`@playwright/test` 1.65.1), #4 (`stylelint` 18) and #6 (`stylelint-config-standard` 41).
 **Issue:** `@meddleware/frontend-config` 0.0.11 peers `@playwright/test ~1.64.1` and `stylelint ^17`.
 
@@ -358,8 +373,15 @@ privilege escalation, `ALL` capabilities dropped, `automountServiceAccountToken:
   the allowlist entry. Their own steps (image build, install) passed.
 
 **Impact:** None today; updates are delayed.
-**Remediation / evidence:** FU-0147: widen the peers in frontend-config, release it, then bump the three together. The merge advice
-for #1, #2 and #5 (rebase first) is in the pass report.
+**Remediation / evidence:** FU-0147 (closed): frontend-config 0.0.12 widened the peers (`@playwright/test ~1.65.1`, `stylelint ^18`)
+and 0.0.13 accepted Vue `v-bind()` under stylelint 18. Re-verified 2026-12-06 at 0.0.12 of this app:
+
+- #4 and #6 are in: `package.json` takes `@meddleware/frontend-config` ^0.0.19 (peer `stylelint ^18.0.0`), `stylelint` ^18.1.0 (`:73`)
+  and `stylelint-config-standard` ^41.1.0 (`:74`).
+- #3 (`@playwright/test` 1.65.1) is declined, not merged: Playwright 1.65.x crashes Firefox pages after an axe scan, so frontend-config
+  0.0.14 put the peer back to `~1.64.1` (`repos/frontend-config/package.json:127`), this app holds `~1.64.1` (`package.json:58`), and
+  `.github/dependabot.yml:16-19` ignores 1.65.x. The move to 1.66 is FU-0152 (open, external). No peer range is violated, which is
+  what TS-M9 asks.
 
 ### F14 — The manual accessibility review is not recorded
 
@@ -591,12 +613,12 @@ After: `npm ci` (Node 26), `npm run type-check`, `npm run lint`, `npm test` (139
 | I7 | The local editor asks only its loopback origin's editor routes | `localSource`, `LocalEditView` | `edit-mode.test.ts`; `app.spec.ts` real-browser test (F8) | HOLDS |
 | I8 | `connect-src` is `'self'` plus the Chain Payments and Sui node origins, on both hosting paths | `Dockerfile`, `vite.config.ts` | `smoke.sh`, e2e under the policy (F22) | HOLDS |
 | I9 | The platform fee, amount and network are shown before the wallet signs | kit `ChainCheckout` | `app.spec.ts` *billing* (F23) | HOLDS |
-| I10 | The wallet, the CSP origin and the quote agree on the network | — | — | GAP (fails closed; F10) |
+| I10 | The wallet, the CSP origin and the quote agree on the network | kit `ChainCheckout` `network` prop (`wrongNetwork`); run-time `CSP_CONNECT_SRC_EXTRA` | kit `checkout.test.ts`; `e2e/app.spec.ts` *a checkout for another network …*; `network.test.ts` | HOLDS (F10, FU-0144) |
 | I11 | The console never shows a sign-in of its own; its gate states name the real cause | `ConsoleArea.vue` | `views.test.ts`, `app.spec.ts` (F3) | HOLDS |
 | I12 | Operator data never appears in the app area | separate API modules and types | inspection; `http.test.ts` route table (F25) | HOLDS (code-only) |
 | I13 | No test support in the production bundle or image | `main.ts` static gate, `assertE2eOnlyInE2eMode`, `check-dist` | CI step; Dockerfile (F6); `dist.test.ts` | HOLDS |
 | I14 | Every reachable state passes the AA and AAA sweep | `e2e/a11y.spec.ts` (26 states) | 406 Chromium tests; CI five browsers (F7) | HOLDS |
-| I15 | Liveness and readiness probes on the UI pods | `ui-deployment.yaml` | — | GAP (F12) |
+| I15 | Liveness and readiness probes on the UI pods | `ui-deployment.yaml:61-67` | inspection of the manifest | HOLDS (F12, FU-0146) |
 
 ## Section B — Supply-chain, publish-authority & capability matrix
 
@@ -612,11 +634,11 @@ After: `npm ci` (Node 26), `npm run type-check`, `npm run lint`, `npm test` (139
 | `@mysten/sui`, `@mysten/wallet-standard` | 2.39.1, 0.21.38 | signing, fee read (lazy) | clean | one copy (`npm ls`) |
 | Chain Payments public origin | build arg | the crypto checkout; fails **closed** (no quote, nothing signed) | — | CSP `connect-src` |
 | Sui full node | wallet adapter's default for the network | fee read and execution; fails **closed** (the kit refuses to sign) | — | CSP origin is a build arg (F10) |
-| `@meddleware/frontend-config` | 0.0.11 (dev) | lint, sweep, CSP check, dist scan, audit gate, sync | its audit | peers hold back #3/#4/#6 (F13) |
+| `@meddleware/frontend-config` | ^0.0.19 (dev) | lint, sweep, CSP check, dist scan, audit gate, sync | its audit | peers widened (F13); Playwright held at 1.64 (FU-0152) |
 | `@playwright/test`, `axe-core`, `@axe-core/playwright` | 1.64.1, 4.14.1, 4.14.0 (dev) | the sweep | clean | |
 | `@lhci/cli` | 0.16.1 (dev) | Lighthouse | `overrides`: `basic-ftp`, `tmp`, `zod` | D104 |
 | `picomatch` | ≤ 4.0.7 (dev, transitive) | build and lint globs | GHSA-fc5q-39xc-vjpf, allowlisted to 2027-01-31 (frontend-config template) | FU-0136 |
-| `minimatch` via `js-beautify` | 10.2.6 (dev, transitive) | component-test formatting | GHSA-g3hv-75wg-m249 (Dependabot) | F11, FU-0145 |
+| `minimatch` via `js-beautify` | 11.0.10 (dev, transitive) | component-test formatting | GHSA-g3hv-75wg-m249 fixed; `npm audit` 0 vulnerabilities (2026-12-06) | F11, FU-0145 |
 | static-server | 0.1.12 (digest) | serving, headers | its audit; Trivy in the release | |
 
 TS shared-dependency matrix (this repo): `@mysten/sui` 2.39.1 (dep), `@mysten/wallet-standard` 0.21.38 (dep), `vue` ^3.5.43 → 3.5.45,
@@ -692,7 +714,7 @@ There is none of the app's own. It calls no Move function; the client's builder 
 ### B.TS-2 Install-time code
 
 There are no lifecycle scripts. `overrides`: `basic-ftp ^6.2.4`, `tmp ^0.2.7` and `zod ^4.6.7` (transitive Lighthouse tooling, D104);
-F11 proposes a scoped `js-beautify` → `minimatch` override.
+F11 added the scoped `js-beautify` → `editorconfig` and `glob` overrides (`package.json:91-94`).
 
 ## Section C — Test-coverage & hermetic/live split
 
@@ -734,21 +756,21 @@ makes `tests/dist.test.ts` fail without a build (CI sets it); `E2E_BROWSERS=all`
 - [x] axe AA/AAA sweep over every reachable state on the built artefact (F7)
 - [x] CSP on every hosting path; `connect-src` limited to the three origins (F22)
 - [x] deployment by digest from `config/images.yaml`; non-root and a restricted pod security context
-- [ ] liveness probe on the UI pods (F12, FU-0146)
+- [x] liveness probe on the UI pods (F12, FU-0146) — `ui-deployment.yaml:61-67`, verified 2026-12-06
 - [x] `SECURITY.md` present and consistent
 - [x] CI gates green on GitHub — green on `02a4bac`; this pass's changes run on the next push
 
 ### pre-mainnet
 
-- [ ] one network value binds the wallet, the CSP origin and the quote (F10, FU-0144)
+- [x] one network value binds the wallet, the CSP origin and the quote (F10, FU-0144) — kit `network` prop blocks Pay on a mismatch, CSP origin set at run time from `SUI_RPC_URL`; verified 2026-12-06
 - [ ] manual review recorded: screen reader on the main flows, 44 px targets, link purpose (F14, FU-0148)
-- [ ] dependency advisories clear or allowlisted with expiry (F11, FU-0145)
+- [x] dependency advisories clear or allowlisted with expiry (F11, FU-0145) — `npm audit` 0 vulnerabilities, minimatch 11.0.10, allowlist empty; verified 2026-12-06
 - [ ] external review
 
 ## Cross-project themes
 
 - **Supply chain & release integrity.** Lockfile, `npm ci`, the synced audit allowlist, pinned Actions, signed and attested images,
-  Dependabot; F11 and F13 are open.
+  Dependabot; F11 and F13 are resolved (2026-12-06).
 - **Wire-format coupling.** The service's JSON (`src/api/types.ts`) has no shared vector in this repo. The service's OpenAPI snapshot
   and this repo's FakeService (which answers "with the shapes crates/api/src/hosted/app.rs" writes) are the two sides. Drift shows up
   in the hosted S5 verification, not in a test here. SHOULD: generate `types.ts` from the snapshot (suggestions).
@@ -763,8 +785,8 @@ makes `tests/dist.test.ts` fail without a build (CI sets it); `E2E_BROWSERS=all`
 - VUE-M1 holds (F19, F5, F2).
 - VUE-M2 holds (no secret `VITE_*`; ids from the client).
 - VUE-M3 holds (F26, F6).
-- VUE-M4 holds for the action, amount, fee recipient and network (F23). The network-mismatch block is F10: it fails closed, without
-  saying why.
+- VUE-M4 holds for the action, amount, fee recipient and network (F23). The network-mismatch block is F10: the kit now says why and
+  disables Pay.
 - VUE-M5 n/a: the irreversible actions are account deletion (typed handle confirmation in `AccountView`) and the payment the buyer
   chose.
 - VUE-M6 holds through the wallet adapter (change events; the executor refuses after a network switch).
@@ -784,12 +806,12 @@ makes `tests/dist.test.ts` fail without a build (CI sets it); `E2E_BROWSERS=all`
 - TS-M5 holds (F1).
 - TS-M6 holds.
 - TS-M7 is n/a (not published).
-- TS-M8 holds; F11 is open.
-- TS-M9 holds for this repo; #3 must not be merged until the peer is widened (F13).
+- TS-M8 holds (F11 resolved).
+- TS-M9 holds for this repo: Playwright stays at 1.64, so no peer range is violated (F13, FU-0152).
 - IMG-M1 to IMG-M4 and IMG-M6 to IMG-M8 hold.
-- IMG-M5 holds, apart from the missing liveness probe (F12).
+- IMG-M5 holds (readiness and liveness probes; F12).
 - SC-M1, SC-M2, SC-M3, SC-M4, SC-M7 and SC-M9: the client's.
-- SC-M5 is F10.
+- SC-M5 holds (F10 resolved).
 - SC-M6 and SC-M8 are n/a.
 - SC-M10 holds.
 
@@ -804,9 +826,9 @@ makes `tests/dist.test.ts` fail without a build (CI sets it); `E2E_BROWSERS=all`
 
 ## Open questions (`OQ#`)
 
-- **OQ1** — For F10: should the deployment set the CSP at run time (static-server's `CONTENT_SECURITY_POLICY` from the same
-  configuration as `SUI_NETWORK`)? Or should the image stay built per network, with the S7 checklist rebuilding it on the switch to
-  mainnet?
+- **OQ1** — DECIDED (maintainer; recorded in FU-0144, closed 2026-11-19, D130): configurable at every level, run time included. The
+  deployment sets the CSP's full-node origin at run time (`CSP_CONNECT_SRC_EXTRA` from `SUI_RPC_URL`), and the kit blocks Pay on a
+  network mismatch (F10). Original question: should the deployment set the CSP at run time, or should the image stay built per network?
 
 ## Risks (residual)
 
@@ -840,3 +862,10 @@ makes `tests/dist.test.ts` fail without a build (CI sets it); `E2E_BROWSERS=all`
 - [x] Counts re-measured (130 vitest, 406 Playwright)
 - [x] Re-verification log entry
 - 2026-11-26 — Part B documentation pass: read every tracked file against the documentation standard and annotated it (100 measured files meet it); recorded F28 (documentation drift, RESOLVED); applied the RFC, IOP, PRIV and CONF lenses for the first time (front matter in the Part B section); `npm ci` (Node 26), `npm run type-check`, `npm run lint`, `npm test` (139 passed), `npm run build`, `npm run check:dist`, `npm run check:csp` and `npm run test:e2e` on Chromium (450 passed, the shared storage suite included); the built bundle is unchanged.
+- 2026-12-06 — Re-verification against link-in-bio-ui 0.0.12 (`92ec08b`, CHANGELOG 0.0.12; digest-pinned in `config/images.yaml`): read the code, tests and manifests named below, no commands that touch the cluster, GitHub or Cloudflare:
+  - F10 RESOLVED and OQ1 answered by FU-0144: `repos/chain-payments-kit/src/ChainCheckout.vue:97-101,196,366-371` (`network` prop, Pay blocked), `src/components/CheckoutPanel.vue:168`, `tests/network.test.ts`, `e2e/app.spec.ts:187-200`, `ui-deployment.yaml:45-53` (`CSP_CONNECT_SRC_EXTRA` from `SUI_RPC_URL`); the live `/api/v1/instance` against the served CSP was not re-run;
+  - F11 RESOLVED (FU-0145): `package.json:91-94` overrides, lockfile minimatch 11.0.10, `npm ls minimatch`, `npm audit` 0 vulnerabilities, `.github/audit-allowlist.json` empty; the override that shipped differs from the one first proposed (editorconfig and glob, not minimatch);
+  - F12 RESOLVED (FU-0146): `ui-deployment.yaml:61-67`; the live Deployment was not queried;
+  - F13 RESOLVED (FU-0147): stylelint 18 and config 41 taken (`package.json:73-74`), frontend-config ^0.0.19; #3 is declined because Playwright is held at ~1.64.1 (FU-0152, `.github/dependabot.yml:16-19`);
+  - F14 stays DEFERRED (FU-0148, open): no screen-reader pass is recorded, it needs a person;
+  - Section A (I10, I15), B.1, B.TS-2, Section D (three gates ticked; external review left open), the MUST lines, the summary, the dispositions line (28 findings: RESOLVED 14 · DEFERRED 1 · ADJUDICATED 4 · Positive 9) and OQ1 updated to match; the unit and browser counts were not re-measured and are the 2026-11-18 and 2026-11-26 figures.

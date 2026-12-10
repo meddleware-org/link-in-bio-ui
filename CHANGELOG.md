@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [0.0.13] - 2026-12-10
+
 ## [0.0.12] - 2026-12-05
 
 - **Who runs the service, in the footer (workspace docs/legal L-CO-1, L-CO-2).** The app reads `operator` from `GET /api/v1/instance`
