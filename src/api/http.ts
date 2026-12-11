@@ -5,6 +5,7 @@
 // The one error type, and the reader of a refused page document's issues.
 // A check that a path is a safe same-site link.
 import { safePath } from '@meddleware/web-utils'
+import { parseProblem, type Problem } from '@meddleware/web-utils'
 import { ApiError, readIssues } from './errors.js'
 
 /** The header the hosted service demands on every write (a CSRF defence for the session cookie). */
@@ -120,10 +121,12 @@ export function createHttp(opts: HttpOptions = {}): Http {
       // An HTML page where JSON belongs: an access gate's sign-in page, or a server that does not have this route.
       throw new ApiError(res.ok ? 401 : res.status, 'not_json', '')
     }
+    // The body is read once as text (a stream cannot be read twice, and a cloned one stalls when the first reader cancels), then used both ways below.
+    const raw = await res.text().catch(() => '')
     // The parsed body, or null when it is not JSON.
     let payload: unknown = null
     try {
-      payload = await res.json()
+      payload = JSON.parse(raw)
     } catch {
       payload = null
     }
@@ -141,7 +144,10 @@ export function createHttp(opts: HttpOptions = {}): Http {
     // The status, the code, the words and the issues.
     // A 401 may name where a sign-in starts; only a short same-site /auth/ path is believed (the body is untrusted).
     const hint = res.status === 401 && typeof p.signIn === 'string' && p.signIn.startsWith('/auth/') && safePath(p.signIn) ? p.signIn : null
-    throw new ApiError(res.status, code, message, issues, hint)
+    // The RFC 9457 problem, read from the same text; it carries the code even when an older service sent plain JSON, so the table finds it either way.
+    const read = await parseProblem(new Response(raw, { status: res.status, statusText: res.statusText, headers: { 'content-type': type } }))
+    const problem: Problem = { ...read, extensions: { ...read.extensions, ...(code ? { code } : {}) } }
+    throw new ApiError(res.status, code, message, issues, hint, problem)
   }
 
   return {

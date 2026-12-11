@@ -3,7 +3,7 @@
 import { describe, expect, it } from 'vitest'
 import { adminApi } from '../src/api/admin.js'
 import { appApi } from '../src/api/app.js'
-import { ApiError, describeError } from '../src/api/errors.js'
+import { ApiError, KNOWN_PROBLEMS, describeError } from '../src/api/errors.js'
 import { createHttp, DEFAULT_TIMEOUT_MS, url } from '../src/api/http.js'
 import { hostedSource } from '../src/editor/source.js'
 
@@ -213,5 +213,58 @@ describe('the hosted editor source', () => {
     for (const bad of ['javascript:alert(1)', '//evil.example/x.png', 'data:text/html,<script>1</script>', '', null]) {
       expect((await upload(bad)).url, String(bad)).toBeNull()
     }
+  })
+
+  // The service's documented codes (its error model, HOSTED.md), each with the status it answers with.
+  const DOCUMENTED: Array<[string, number]> = [
+    ['bad_request', 400],
+    ['unauthorized', 401],
+    ['forbidden', 403],
+    ['not_found', 404],
+    ['no_route', 404],
+    ['conflict', 409],
+    ['unprocessable', 422],
+    ['invalid_page', 422],
+    ['unavailable', 503],
+    ['limited', 429],
+    ['internal', 500],
+  ]
+
+  // FU-0279: with no words from the server, every documented error reads as a plain sentence and a next step, never the raw code.
+  it.each(DOCUMENTED)('shows a sentence and a next step for %s (%i)', (code, status) => {
+    const words = describeError(new ApiError(status, code, ''))
+    const row = KNOWN_PROBLEMS[code]
+    expect(row?.next).toBeTruthy()
+    expect(words).toBe(`${row?.sentence} ${row?.next}`)
+    expect(words).not.toMatch(/[a-z]+_[a-z]+|undefined|HTTP \d/)
+  })
+
+  // The codes the service writes for what a person can fix keep the service's own words, which already say what to do.
+  it('keeps the server words where they are written for a person', () => {
+    expect(describeError(new ApiError(429, 'limited', 'Too many sign-in attempts. Try again in 5 minutes.'))).toBe('Too many sign-in attempts. Try again in 5 minutes.')
+    expect(describeError(new ApiError(422, 'unprocessable', 'Name is too long.'))).toBe('Name is too long.')
+    // Words from a code outside that set are never shown.
+    expect(describeError(new ApiError(404, 'not_found', 'row 7 of table pages'))).not.toContain('table')
+  })
+
+  // An edge or proxy answers without the service's code: the status finds the words.
+  it('finds the words by status when there is no code', () => {
+    expect(describeError(new ApiError(413, null, ''))).toContain('too large')
+    expect(describeError(new ApiError(502, 'not_json', ''))).toContain('Try again')
+    expect(describeError(new ApiError(404, 'not_json', ''))).toContain('no longer exists')
+    expect(describeError(new ApiError(418, null, 'teapot'))).toBe('teapot')
+  })
+
+  // The problem the service sent is kept on the error, with its code among the extensions, whether it sent problem+json or the older plain JSON.
+  it('attaches the problem to the error', async () => {
+    const problem = { type: 'about:blank', title: 'Conflict', status: 409, detail: 'x', error: 'x', code: 'conflict' }
+    const a = client(() => reply(409, problem, 'application/problem+json'))
+    const e1 = (await a.http.get('/api/v1/me').catch((x: unknown) => x)) as ApiError
+    expect(e1.problem?.status).toBe(409)
+    expect(e1.problem?.extensions.code).toBe('conflict')
+    const b = client(() => reply(409, { error: 'x', code: 'conflict' }, 'application/json'))
+    const e2 = (await b.http.get('/api/v1/me').catch((x: unknown) => x)) as ApiError
+    expect(e2.problem?.type).toBe('about:blank')
+    expect(e2.problem?.extensions.code).toBe('conflict')
   })
 })

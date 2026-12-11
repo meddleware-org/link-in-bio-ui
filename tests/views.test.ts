@@ -339,7 +339,7 @@ describe('the console', () => {
     await settle()
     expect(w!.find('h2').exists()).toBe(false)
     expect(w!.text()).not.toContain('Sign in through your access gate')
-    expect(w!.text()).toContain('The server had a problem.')
+    expect(w!.text()).toContain('The server could not be reached through the gateway.')
   })
 
   // Decides a report: actioned, with a decision and a statement, hiding its link.

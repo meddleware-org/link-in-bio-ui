@@ -2,6 +2,12 @@
 
 ## [Unreleased]
 
+## [0.0.14] - 2026-12-11
+
+### Changed
+- Errors read as a sentence and a next step from one table keyed by the service's problem code (`KNOWN_PROBLEMS` in `src/api/errors.ts`), through `@meddleware/web-utils` 0.0.8 (`parseProblem`, `matchProblem`; FU-0279, D178). `ApiError.problem` holds the RFC 9457 problem the service answered with. The service's own words are still shown for the codes it writes for a person (a taken handle, a refused value, which limit and when). An edge's 502 or 504 now says the server could not be reached through the gateway, or took too long, and to try again.
+- A test proves every documented code renders its sentence and next step and never the raw code.
+
 ## [0.0.13] - 2026-12-10
 
 ## [0.0.12] - 2026-12-05
