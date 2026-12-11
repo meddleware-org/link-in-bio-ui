@@ -226,7 +226,7 @@ test('the console says what to do when the gate has not signed the operator in, 
   await expect(page.getByText('The service says: the console is not configured.')).toBeVisible()
   s.gate = 502
   await page.reload()
-  await expect(page.getByText('The server had a problem.')).toBeVisible()
+  await expect(page.getByText('The server could not be reached through the gateway.')).toBeVisible()
   await expect(page.getByRole('heading', { level: 2, name: 'Sign in through your access gate' })).toHaveCount(0)
 })
 
